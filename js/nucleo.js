@@ -155,6 +155,7 @@ export function iniciar(raiz, ctx) {
       <span class="visor-contador" id="visorContador"></span>
     </div>
     <div class="paleta" id="paleta" hidden></div>
+    <button type="button" class="volver-arriba" id="volverArriba" aria-label="Volver arriba" hidden>${icono("flecha")}</button>
     <div class="aviso-flotante" id="aviso" hidden></div>`;
   raiz.classList.add("app");
   raiz.classList.toggle("modo-editar", Boolean(ctx.editor));
@@ -335,12 +336,13 @@ export function iniciar(raiz, ctx) {
       res.push(...SECCIONES.filter(veSeccion).map((s) => `<a class="paleta-item" href="#${s.id}">${icono(s.ic)}<span>${s.t}</span><small>Sección</small></a>`));
     } else {
       for (const s of SECCIONES.filter(veSeccion)) if (normalizar(s.t).includes(n)) res.push(`<a class="paleta-item" href="#${s.id}">${icono(s.ic)}<span>${s.t}</span><small>Sección</small></a>`);
+      const nombreMat = (id) => d.asignaturas.find((a) => a.id === id)?.nombre || "";
       const buscar = (lista, texto, ruta2, tipo, ic) => {
-        for (const x of lista) if (normalizar(texto(x)).includes(n)) res.push(`<button type="button" class="paleta-item" data-ir="${esc(ruta2(x))}">${icono(ic)}<span>${esc(x.titulo || x.nombre || x.texto?.slice(0, 60))}</span><small>${tipo}</small></button>`);
+        for (const x of lista) if (normalizar(texto(x)).includes(n)) res.push(`<button type="button" class="paleta-item" data-ir="${esc(ruta2(x))}">${icono(ic)}<span>${esc(x.titulo || x.nombre || x.texto?.slice(0, 60))}</span><small>${tipo}${x.asignatura && nombreMat(x.asignatura) ? ` · ${esc(nombreMat(x.asignatura))}` : ""}</small></button>`);
       };
       if (veParte("materias")) buscar(d.asignaturas, (x) => x.nombre, (x) => `materia/${x.id}`, "Materia", "materias");
       if (veParte("materias")) buscar(d.apuntes, (x) => `${x.titulo} ${x.texto}`, (x) => `materia/${x.asignatura}/apuntes`, "Apuntes", "materias");
-      if (veParte("trabajos")) buscar(d.trabajos, (x) => `${x.titulo} ${x.descripcion || ""}`, () => "trabajos", "Trabajo", "trabajos");
+      if (veParte("trabajos")) buscar(d.trabajos, (x) => `${x.titulo} ${x.descripcion || ""}`, (x) => x.asignatura ? `materia/${x.asignatura}/trabajos` : "trabajos", "Trabajo", "trabajos");
       if (veParte("diario")) buscar(d.posts, (x) => `${x.titulo} ${x.texto} ${(x.etiquetas || []).join(" ")}`, (x) => `diario/${x.id}`, "Día a día", "diario");
       if (veParte("calendario")) buscar(d.eventos, (x) => `${x.titulo} ${x.tipo}`, () => "calendario", "Fecha", "calendario");
       if (veParte("formacion")) buscar(d.formacion, (x) => `${x.titulo} ${x.entidad || ""}`, () => "formacion", "Formación", "formacion");
@@ -370,6 +372,7 @@ export function iniciar(raiz, ctx) {
     const nueva = (hash || "inicio").replace(/^#/, "").split("/").map(decodeURIComponent);
     const cambiaSeccion = nueva[0] !== ruta[0] || nueva[1] !== ruta[1];
     ruta = nueva;
+    try { localStorage.setItem("mochila-ultima", nueva.map(encodeURIComponent).join("/")); } catch {}
     if (cambiaSeccion && reiniciarFiltros) e.filtros = { texto: "" };
     e.borrando = null;
     e.avisosAbiertos = false;
@@ -657,6 +660,12 @@ export function iniciar(raiz, ctx) {
     if (ev.target.closest?.(".xterm, .sb-nano")) return;
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); return $("#paleta").hidden ? abrirPaleta() : cerrarPaleta(); }
     if (ev.key === "Escape" && !$("#paleta").hidden) return cerrarPaleta();
+    // Atajos de una tecla, solo si no se está escribiendo en ningún sitio
+    const escribiendo = ev.target.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true'], dialog");
+    if (!escribiendo && !ev.ctrlKey && !ev.metaKey && !ev.altKey && $("#paleta").hidden) {
+      if (ev.key === "/") { ev.preventDefault(); return abrirPaleta(); }
+      if (ev.key.toLowerCase() === "n" && esEditor()) { ev.preventDefault(); return raiz.querySelector('[data-accion="nuevo-menu"]')?.click(); }
+    }
     if (ev.key === "Escape" && e.avisosAbiertos) return pintarAvisos(false);
     if (!$("#visor").hidden) {
       if (ev.key === "Escape") cerrarVisor();
@@ -778,7 +787,14 @@ export function iniciar(raiz, ctx) {
     if (["comunidad", "buzon"].includes(ruta[0])) pintar(true); else pintarAvisos();
   }
 
+  // Botón "volver arriba" en páginas largas
+  const botonArriba = $("#volverArriba");
+  botonArriba.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  window.addEventListener("scroll", () => { botonArriba.hidden = window.scrollY < 600; }, { passive: true });
+
   // ---------- Arranque ----------
+  let ultima = ""; try { ultima = localStorage.getItem("mochila-ultima") || ""; } catch {}
+  if (!location.hash && ultima && ultima !== "inicio") history.replaceState(null, "", "#" + ultima);
   irA(location.hash);
   Promise.allSettled([cargarComentarios(), cargarFichajes(), cargarComunidad()]).then(() => Extras.notificarAlAbrir(pintarAvisos()));
   setInterval(() => { if (!document.hidden) cargarComunidad(); }, 120000);

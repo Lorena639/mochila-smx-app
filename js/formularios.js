@@ -150,7 +150,7 @@ function htmlCampo(c, valor, base = {}) {
       control = `<div class="adjuntos" data-adjuntos>${(valor || []).map((r) =>
         `<span class="adjunto" data-ref="${esc(r.id)}">${icono("archivo")}${esc(r.nombre)} <small>${tamano(r.tamano)}</small>
           <button type="button" class="boton fantasma peque" data-quitar-adjunto="${esc(r.id)}" aria-label="Quitar ${esc(r.nombre)}">${icono("cerrar")}</button></span>`).join("")}</div>
-        <small class="texto-suave">Elige o arrastra aquí los archivos</small>
+        <small class="texto-suave">Elige, arrastra o pega (Ctrl+V) los archivos</small>
         <input id="${id}" name="${c.k}" type="file" ${c.una ? "" : "multiple"} ${c.soloImagenes ? 'accept="image/*"' : c.fotosPrimero ? 'accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.zip,.txt,.py"' : ""}>
         <div class="previas" data-previas></div>`; break;
     case "rico":
@@ -221,14 +221,27 @@ export function abrirFormulario(coleccion, datos, item = null, preset = {}) {
     const ponerArrastre = (on) => dlg.classList.toggle("arrastrando", on);
     dlg.addEventListener("dragover", (ev) => { if ([...ev.dataTransfer.types].includes("Files")) { ev.preventDefault(); ponerArrastre(true); } });
     dlg.addEventListener("dragleave", (ev) => { if (!dlg.contains(ev.relatedTarget)) ponerArrastre(false); });
+    const anadirArchivos = (lista) => {
+      const dt = new DataTransfer();
+      const previos = inputArchivos.multiple ? [...inputArchivos.files] : [];
+      for (const f of [...previos, ...lista].slice(inputArchivos.multiple ? 0 : -1)) dt.items.add(f);
+      inputArchivos.files = dt.files;
+      inputArchivos.dispatchEvent(new Event("change"));
+    };
     dlg.addEventListener("drop", (ev) => {
       if (!ev.dataTransfer.files.length) return;
       ev.preventDefault(); ponerArrastre(false);
-      const dt = new DataTransfer();
-      const previos = inputArchivos.multiple ? [...inputArchivos.files] : [];
-      for (const f of [...previos, ...ev.dataTransfer.files].slice(inputArchivos.multiple ? 0 : -1)) dt.items.add(f);
-      inputArchivos.files = dt.files;
-      inputArchivos.dispatchEvent(new Event("change"));
+      anadirArchivos([...ev.dataTransfer.files]);
+    });
+    // Pegar capturas o archivos con Ctrl+V (fuera del editor de texto, que pega las imágenes dentro)
+    dlg.addEventListener("paste", (ev) => {
+      if (ev.target.closest?.("[contenteditable]")) return;
+      const archivos = [...(ev.clipboardData?.files || [])];
+      if (!archivos.length) return;
+      ev.preventDefault();
+      const hora = new Date().toTimeString().slice(0, 8).replace(/:/g, "-");
+      anadirArchivos(archivos.map((f, i) => f.name && f.name !== "image.png" ? f
+        : new File([f], `captura-${hora}${i ? "-" + i : ""}.${(f.type.split("/")[1] || "png")}`, { type: f.type })));
     });
     inputArchivos.addEventListener("change", () => {
       const cont = dlg.querySelector("[data-previas]");

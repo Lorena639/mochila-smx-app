@@ -74,7 +74,7 @@ html[data-tema="claro"] .chip[aria-pressed="true"] { background: var(--tinta); c
 .campana-zona, .nuevo-zona { position: relative; }
 .insignia { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--mal); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; border: 2px solid var(--fondo); }
 #botonAvisos { position: relative; }
-.app .contenido { width: 100%; max-width: 1180px; padding: 26px 28px 60px; }
+.app .contenido { width: 100%; max-width: min(1760px, 100%); padding: 26px 28px 60px; }
 .app-barra-inf, .fab { display: none; }
 
 /* 3. Piezas ------------------------------------------------------ */
@@ -857,3 +857,9 @@ textarea.codigo.sb-cod { width: 100%; min-height: 260px; }
   .sb-cab p { font-size: 13px; }
   .sb-term-zona { height: 56vh; min-height: 260px; padding: 4px 2px 4px 6px; }
 }
+
+/* Botón volver arriba */
+.volver-arriba { position: fixed; right: 24px; bottom: 24px; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--linea); background: var(--superficie); color: var(--tinta); box-shadow: 0 6px 18px -6px rgba(0,0,0,.3); cursor: pointer; z-index: 40; }
+.volver-arriba[hidden] { display: none; }
+.volver-arriba svg { width: 20px; height: 20px; transform: rotate(-90deg); }
+@media (max-width: 720px) { .volver-arriba { right: 20px; bottom: calc(156px + env(safe-area-inset-bottom)); } }
