@@ -7,7 +7,7 @@
 // =============================================================
 import { esc, nuevoId } from "./comun.js";
 import { icono } from "./iconos.js";
-import { horasDelCurso, clasesDeFecha, horasClase, aMin, iso, trimestreFaltas } from "./curso.js";
+import { horasDelCurso, clasesDeFecha, horasClase, aMin, iso, trimestreFaltas, HORAS_TRIMESTRE } from "./curso.js";
 
 const MARGEN = 10; // minutos de cortesía
 export const TIPOS_FALTA = { injustificada: "Injustificada", justificada: "Justificada", retraso: "Retraso" };
@@ -19,7 +19,7 @@ const fechaBonita = (f) => new Date(f + "T00:00:00").toLocaleDateString("es-ES",
 // Solo cuenta el trimestre actual: al empezar uno nuevo, las faltas y el % vuelven a cero
 export function calcularFaltas(d) {
   const t = trimestreFaltas();
-  const horas = horasDelCurso(d, t.desde, t.hasta);
+  const horas = { ...horasDelCurso(d, t.desde, t.hasta), ...(HORAS_TRIMESTRE[t.n] || {}) };
   return d.asignaturas.filter((a) => esModulo(a) && horas[a.id]).map((a) => {
     const H = horas[a.id];
     const mias = d.faltas.filter((f) => f.asignatura === a.id && f.fecha >= t.desde && f.fecha <= t.hasta);

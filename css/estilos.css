@@ -707,3 +707,6 @@ button.bloque:hover { box-shadow: 0 0 0 2px var(--color); }
 .fichar-estado { font-size: 17px; font-weight: 700; min-height: 2.6em; }
 .fichar-estado.ok { color: var(--ok); }
 .fichar-estado.error { color: var(--mal); }
+
+/* Arrastrar archivos al formulario */
+dialog.arrastrando { outline: 3px dashed var(--acento, #6c5ce7); outline-offset: -8px; }

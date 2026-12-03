@@ -54,6 +54,13 @@ export const TRIMESTRES = [
 export const trimestreDe = (f) => TRIMESTRES.find((t) => f >= t.desde && f <= t.hasta)?.n || 0;
 // Trimestre que cuenta para faltas en una fecha: el que está en curso o, entre trimestres, el último empezado.
 // El % de faltas se reinicia al empezar cada trimestre.
+// Horas totales oficiales de cada módulo por trimestre (las dice el centro).
+// Si un módulo no está aquí, se calculan a partir del horario.
+export const HORAS_TRIMESTRE = {
+  1: {},
+  2: {},
+  3: {},
+};
 export const trimestreFaltas = (f = iso(new Date())) => [...TRIMESTRES].reverse().find((t) => f >= t.desde) || TRIMESTRES[0];
 
 // Añade el calendario oficial una sola vez (y quita las fechas de ejemplo antiguas)
