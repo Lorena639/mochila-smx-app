@@ -86,7 +86,8 @@ function principal(id, modoPy) {
         <div class="sb-pantalla">${icono("terminal")}<p>Linux está apagado</p></div>
         ${linux.estado === "error" ? `<p class="zona-err">${esc(linux.error)}</p>` : ""}
         <button type="button" class="boton principal" data-accion="sb-encender">${icono("play")} Encender Linux</button>
-        <p class="texto-suave">La primera vez descarga unos 8 MB (luego queda guardado y arranca en segundos). Es un Linux de verdad, sin internet: no puede tocar nada de tu móvil ni de tu PC.</p>
+        <button type="button" class="boton peque" data-accion="sb-red">${linux.relay() ? "Red: conectada a tu relay · cambiar" : "Configurar red (relay)"}</button>
+        <p class="texto-suave">Alpine Linux de verdad. La primera vez descarga unos 12 MB (luego queda guardado). ${linux.relay() ? "Tiene internet a través de tu relay: prueba <code>ping 8.8.8.8</code> o <code>apk add curl</code>." : "Sin relay no tiene internet. No puede tocar nada de tu móvil ni de tu PC."}</p>
       </div>`;
   }
   const t = TERMINALES[id];
@@ -205,6 +206,17 @@ const escribirEn = (id, texto, ejecutar) => {
 export const acciones = {
   ...Codigo.acciones,
   "sb-encender"(b, api) { linux.encender(() => api.pintar(true)); },
+  "sb-red"(b, api) {
+    const act = linux.relay() || {};
+    const url = prompt("Dirección de tu relay (por ejemplo wss://relay.tudominio.com). Déjala vacía para quitar la red.", act.url || "");
+    if (url === null) return;
+    if (!url.trim()) { linux.guardarRelay(null); api.pintar(true); return; }
+    if (!/^wss?:\/\/[^\s?#]+$/.test(url.trim())) { alert("Tiene que empezar por wss:// (o ws:// en tu PC)."); return; }
+    const clave = prompt("Clave del relay (RELAY_KEY). Se guarda solo en este navegador.", act.clave || "");
+    if (!clave) return;
+    linux.guardarRelay({ url: url.trim().replace(/\/+$/, ""), clave: clave.trim() });
+    api.pintar(true);
+  },
   async "sb-apagar"(b, api) { if (await api.confirmar?.("¿Apagar Linux? Se perderá lo que hayas hecho en él.") === false) return; await linux.apagar(); api.pintar(true); },
   async "sb-reiniciar"(b, api) {
     const id = b.dataset.e;
