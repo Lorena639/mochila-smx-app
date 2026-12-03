@@ -9,7 +9,7 @@ import {
 import { icono } from "./iconos.js";
 import { activos as comentariosActivos } from "./comentarios.js";
 import { htmlVisible } from "./grupos.js";
-import { clasesDeFecha, motivoSinClase, noLectivo, trimestreDe } from "./curso.js";
+import { clasesDeFecha, motivoSinClase, noLectivo, trimestreDe, trimestreFaltas } from "./curso.js";
 import { calcularCiclo, f1, htmlNotasMateria } from "./notas.js";
 import { racha, htmlModulosFaltas } from "./faltas.js";
 import { htmlManana, SUGERENCIAS } from "./estudio.js";
@@ -230,8 +230,10 @@ const anillo = (pct) => { const r = 23, c = 2 * Math.PI * r; return `<svg class=
 function porcentajeAsistencia(d, fichajes) {
   if (!fichajes.length) return null;
   const dias = new Set(fichajes.filter((f) => f.accion === "entrada").map((f) => iso(new Date(f.creado))));
-  const primero = [...dias].sort()[0];
+  const iniTri = trimestreFaltas().desde; // se reinicia cada trimestre
+  let primero = [...dias].sort()[0];
   if (!primero) return null;
+  if (primero < iniTri) primero = iniTri;
   let lect = 0, ok = 0;
   const f = new Date(primero + "T00:00:00");
   const hoyI = iso(new Date());

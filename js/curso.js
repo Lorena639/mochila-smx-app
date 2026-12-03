@@ -48,10 +48,13 @@ export const CALENDARIO_OFICIAL = [
 // Trimestres (para pintar el calendario)
 export const TRIMESTRES = [
   { n: 1, desde: "2026-09-21", hasta: "2026-11-30" },
-  { n: 2, desde: "2026-12-03", hasta: "2027-02-26" },
+  { n: 2, desde: "2026-12-02", hasta: "2027-02-26" },
   { n: 3, desde: "2027-03-03", hasta: "2027-05-21" },
 ];
 export const trimestreDe = (f) => TRIMESTRES.find((t) => f >= t.desde && f <= t.hasta)?.n || 0;
+// Trimestre que cuenta para faltas en una fecha: el que está en curso o, entre trimestres, el último empezado.
+// El % de faltas se reinicia al empezar cada trimestre.
+export const trimestreFaltas = (f = iso(new Date())) => [...TRIMESTRES].reverse().find((t) => f >= t.desde) || TRIMESTRES[0];
 
 // Añade el calendario oficial una sola vez (y quita las fechas de ejemplo antiguas)
 export function ponerCalendarioOficial(d) {
@@ -86,11 +89,11 @@ export function clasesDeFecha(d, f) {
 export const horasClase = (c) => Math.round((aMin(c.fin) - aMin(c.inicio)) / 60 * 10) / 10;
 
 // Horas de clase de cada materia en todo el curso: { idAsignatura: horas }
-export function horasDelCurso(d) {
+export function horasDelCurso(d, desde, hasta) {
   const curso = d.config.fechasCurso || CURSO;
   const r = {};
-  const f = new Date(curso.inicio + "T00:00:00");
-  const fin = new Date(curso.fin + "T00:00:00");
+  const f = new Date((desde || curso.inicio) + "T00:00:00");
+  const fin = new Date((hasta || curso.fin) + "T00:00:00");
   for (; f <= fin; f.setDate(f.getDate() + 1)) {
     for (const c of clasesDeFecha(d, iso(f))) r[c.asignatura] = (r[c.asignatura] || 0) + horasClase(c);
   }

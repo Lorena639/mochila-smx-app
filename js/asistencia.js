@@ -12,7 +12,7 @@
 import { esc } from "./comun.js";
 import { icono } from "./iconos.js";
 import * as comentarios from "./comentarios.js";
-import { clasesDeFecha } from "./curso.js";
+import { clasesDeFecha, trimestreFaltas } from "./curso.js";
 import { htmlModulosFaltas, htmlPropuestas, htmlListaFaltas, racha } from "./faltas.js";
 
 export const RADIO_DEFECTO = 200; // metros
@@ -169,7 +169,8 @@ export function vistaAsistencia(e) {
   const iniMes = iso(new Date(anio, mes, 1));
   const finMes = iso(new Date(anio, mes + 1, 0));
   const rMes = primero ? resumen(d, dias, primero > iniMes ? primero : iniMes, finMes < hoy ? finMes : hoy) : null;
-  const rTotal = primero ? resumen(d, dias, primero, hoy) : null;
+  const iniTri = trimestreFaltas(hoy).desde; // el % se reinicia cada trimestre
+  const rTotal = primero ? resumen(d, dias, primero > iniTri ? primero : iniTri, hoy) : null;
 
   const tarjetaHoy = `<section class="panel asistencia-hoy-grande estado-${est.clase}">
       <small>Hoy · ${esc(mayus(new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })))}</small>
@@ -181,9 +182,9 @@ export function vistaAsistencia(e) {
   const cifra = (r, titulo) => `<div class="cifra"><b>${r && r.porcentaje !== null ? r.porcentaje + "%" : "—"}</b>
     <span>${titulo}</span><small>${r ? `${r.fichados} de ${r.lectivos} ${r.lectivos === 1 ? "día" : "días"} con clase${r.tarde ? ` · ${r.tarde} tarde` : ""}` : "Aún sin fichajes"}</small></div>`;
   const tarjetaResumen = `<section class="panel"><div class="panel-titulo"><h2>${icono("bandera")} Resumen</h2></div>
-    <div class="cifras">${cifra(rMes, "Este mes")}${cifra(rTotal, "Desde el inicio")}</div>
+    <div class="cifras">${cifra(rMes, "Este mes")}${cifra(rTotal, "Este trimestre")}</div>
     ${(() => { const n = racha(d, e.fichajes); return n ? `<p class="racha"><b>${n} ${n === 1 ? "día" : "días"}</b> seguidos llegando a tiempo</p>` : ""; })()}
-    <p class="nota">Cuentan los días con clase según el horario, sin festivos, desde el primer fichaje.</p></section>`;
+    <p class="nota">Cuentan los días con clase según el horario, sin festivos, desde el inicio del trimestre.</p></section>`;
 
   // Calendario del mes con colores
   const primeroMes = new Date(anio, mes, 1);

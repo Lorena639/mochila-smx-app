@@ -7,7 +7,7 @@
 // =============================================================
 import { esc, nuevoId } from "./comun.js";
 import { icono } from "./iconos.js";
-import { horasDelCurso, clasesDeFecha, horasClase, aMin, iso } from "./curso.js";
+import { horasDelCurso, clasesDeFecha, horasClase, aMin, iso, trimestreFaltas } from "./curso.js";
 
 const MARGEN = 10; // minutos de cortesía
 export const TIPOS_FALTA = { injustificada: "Injustificada", justificada: "Justificada", retraso: "Retraso" };
@@ -16,11 +16,13 @@ const fmtH = (h) => `${String(Math.round(h * 10) / 10).replace(".", ",")} h`;
 const fechaBonita = (f) => new Date(f + "T00:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
 
 // ---------- Cálculo por módulo ----------
+// Solo cuenta el trimestre actual: al empezar uno nuevo, las faltas y el % vuelven a cero
 export function calcularFaltas(d) {
-  const horas = horasDelCurso(d);
+  const t = trimestreFaltas();
+  const horas = horasDelCurso(d, t.desde, t.hasta);
   return d.asignaturas.filter((a) => esModulo(a) && horas[a.id]).map((a) => {
     const H = horas[a.id];
-    const mias = d.faltas.filter((f) => f.asignatura === a.id);
+    const mias = d.faltas.filter((f) => f.asignatura === a.id && f.fecha >= t.desde && f.fecha <= t.hasta);
     const inj = mias.filter((f) => f.tipo === "injustificada").reduce((s, f) => s + (Number(f.horas) || 0), 0);
     const jus = mias.filter((f) => f.tipo === "justificada").reduce((s, f) => s + (Number(f.horas) || 0), 0);
     const ret = mias.filter((f) => f.tipo === "retraso").length;
@@ -99,7 +101,7 @@ export function htmlModulosFaltas(e, compacto = false) {
       <div class="mf-datos"><span>Injustificadas: <b>${fmtH(m.usadasFI)}</b> de ${fmtH(m.limFI)}</span><span class="mf-quedan">quedan ${fmtH(m.quedanFI)}</span></div>
       ${compacto ? "" : `<div class="mf-datos suave"><span>Total faltas: ${fmtH(m.usadasTot)} de ${fmtH(m.limTot)} (${m.pctTot.toFixed(1).replace(".", ",")} %)</span>
         <span>Retrasos: ${m.ret}${m.ret ? ` · al ${m.retrasosParaFalta === 3 ? "tercero" : m.retrasosParaFalta === 1 ? "siguiente" : "segundo"} cuenta como falta` : ""}</span></div>
-        <small class="texto-suave">${fmtH(m.H)} de clase en el curso</small>`}
+        <small class="texto-suave">${fmtH(m.H)} de clase en el ${trimestreFaltas().n}.º trimestre</small>`}
     </div>`).join("")}</div>`;
 }
 
