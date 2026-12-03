@@ -863,3 +863,17 @@ textarea.codigo.sb-cod { width: 100%; min-height: 260px; }
 .volver-arriba[hidden] { display: none; }
 .volver-arriba svg { width: 20px; height: 20px; transform: rotate(-90deg); }
 @media (max-width: 720px) { .volver-arriba { right: 20px; bottom: calc(156px + env(safe-area-inset-bottom)); } }
+
+/* Favoritas y grupo plegado de Herramientas */
+.tarjeta-herr-zona { position: relative; display: flex; }
+.tarjeta-herr-zona > .tarjeta-herr { flex: 1; padding-right: 44px; }
+.herr-fav { position: absolute; top: 8px; right: 8px; z-index: 1; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--suave); cursor: pointer; opacity: .55; }
+.herr-fav:hover { opacity: 1; background: var(--acento-suave); }
+.herr-fav[aria-pressed="true"] { color: #e0245e; opacity: 1; }
+.herr-fav[aria-pressed="true"] svg { fill: currentColor; }
+.herr-fav svg { width: 18px; height: 18px; }
+.hc-titulo .herr-fav { position: static; margin-left: auto; }
+.herr-plegado > summary { cursor: pointer; list-style: none; }
+.herr-plegado > summary::-webkit-details-marker { display: none; }
+.herr-plegado > summary::after { content: "▸"; margin-left: 6px; color: var(--suave); }
+.herr-plegado[open] > summary::after { content: "▾"; }

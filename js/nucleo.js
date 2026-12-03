@@ -21,7 +21,6 @@ import * as Sandbox from "./sandbox.js";
 import * as Py from "./python.js";
 import * as Estada from "./estada.js";
 import * as Extras from "./extras.js";
-import * as Apuntes from "./apuntes.js";
 import { exportarWord, exportarPDF } from "./editor.js";
 import { contenido } from "./editor.js";
 
@@ -35,9 +34,7 @@ const SECCIONES = [
   { id: "trabajos", t: "Trabajos", ic: "trabajos", parte: "trabajos", grupo: "Estudios" },
   { id: "formacion", t: "Formación", ic: "formacion", parte: "formacion", grupo: "Estudios" },
   { id: "estudio", t: "Estudiar", ic: "estudiar", parte: "estudio", grupo: "Aprender" },
-  { id: "apuntes", t: "Apuntes", ic: "libros", parte: "apuntes", grupo: "Aprender" },
   { id: "herramientas", t: "Herramientas", ic: "herramienta", parte: "herramientas", grupo: "Aprender" },
-  { id: "sandbox", t: "Sandbox", ic: "cubo", parte: "herramientas", grupo: "Aprender" },
   { id: "calendario", t: "Calendario", ic: "calendario", parte: "calendario", grupo: "Agenda" },
   { id: "asistencia", t: "Asistencia", ic: "ubicacion", parte: "asistencia", grupo: "Agenda" },
   { id: "estada", t: "Prácticas", ic: "maletin", parte: "estada", grupo: "Agenda" },
@@ -46,7 +43,7 @@ const SECCIONES = [
   { id: "ajustes", t: "Ajustes", ic: "ajustes", editor: true, grupo: "Gestión" },
 ];
 // A qué sección pertenece cada ruta
-const RUTA_SECCION = { materia: "materias", python: "estudio" };
+const RUTA_SECCION = { materia: "materias", python: "estudio", sandbox: "herramientas", apuntes: "materias" };
 
 // Módulos que responden a data-accion, data-form y data-cambio
 const MODULOS = [Notas, Faltas, Comunidad, Estudio, Herr, Sandbox, Py, Estada, Extras, A];
@@ -184,8 +181,9 @@ export function iniciar(raiz, ctx) {
       <button type="button" class="lat-pie" ${ctx.editor ? 'data-ir="ajustes"' : 'data-accion="quien"'} title="${ctx.editor ? "Ajustes" : "Cambiar de nombre"}">
         ${V.avatarPersona(yo.nombre, yo.rol)}<span><b>${esc(ctx.editor ? c.nombre || "Lorena" : yo.nombre)}</b><small>${ctx.editor ? (e.comoGrupo ? `Viendo como ${grupoDe(e.comoGrupo).nombre}` : "Modo estudiante") : esc(yo.rol || "")}</small></span></button>`;
     // Barra inferior del móvil: 4 secciones + "Más"
-    const preferidas = ["inicio", "diario", veSeccion(seccion("materias")) ? "materias" : "formacion", veSeccion(seccion("calendario")) ? "calendario" : "comunidad"]
-      .filter((id, i, a) => veSeccion(seccion(id)) && a.indexOf(id) === i);
+    let elegidas = []; try { elegidas = JSON.parse(localStorage.getItem("mochila-barra") || "[]"); } catch {}
+    const preferidas = (elegidas.filter((id) => veSeccion(seccion(id))).length ? elegidas : ["inicio", "diario", veSeccion(seccion("materias")) ? "materias" : "formacion", veSeccion(seccion("calendario")) ? "calendario" : "comunidad"]
+      ).filter((id, i, a) => veSeccion(seccion(id)) && a.indexOf(id) === i).slice(0, 4);
     const etiquetaInf = { materias: "Estudios", calendario: "Agenda", comunidad: "Foro" };
     const enMas = !preferidas.includes(activa);
     $("#barraInf").innerHTML = preferidas.map((id) => { const s = seccion(id);
@@ -197,10 +195,14 @@ export function iniciar(raiz, ctx) {
     pintarAvisos(false);
   }
 
+  function barraElegida() { try { return JSON.parse(localStorage.getItem("mochila-barra") || "[]"); } catch { return []; } }
   function vistaMas() {
     const visibles = SECCIONES.filter(veSeccion);
     return `<header class="cabecera-seccion"><div><h1>Todas las secciones</h1></div></header>
       ${[...new Set(visibles.map((s) => s.grupo || ""))].map((g) => `${g ? `<h2 class="subtitulo-seccion">${esc(g)}</h2>` : ""}<div class="rejilla-mas">${visibles.filter((s) => (s.grupo || "") === g).map((s) => `<a class="panel mas-item" href="#${s.id}">${icono(s.ic)}<b>${s.id === "buzon" && !esEditor() ? `Escribir a ${esc(c.nombre || "Lorena")}` : s.t}</b></a>`).join("")}</div>`).join("")}
+      <h2 class="subtitulo-seccion">Barra inferior del móvil</h2>
+      <p class="texto-suave">Elige hasta 4 secciones para la barra de abajo (en el móvil).</p>
+      <div class="casillas">${visibles.map((s) => `<label class="casilla"><input type="checkbox" data-barra="${s.id}" ${barraElegida().includes(s.id) ? "checked" : ""}><span>${s.t}</span></label>`).join("")}</div>
       <div class="rejilla-mas">
         ${ctx.editor ? "" : `<button type="button" class="panel mas-item" data-accion="quien">${icono("persona")}<b>Cambiar mi nombre</b></button>`}
         <button type="button" class="panel mas-item" data-accion="salir">${icono("salir")}<b>Cerrar sesión</b></button></div>`;
@@ -227,7 +229,7 @@ export function iniciar(raiz, ctx) {
       case "trabajos": html = V.vistaTrabajos(v); break;
       case "formacion": html = V.vistaFormacion(v); break;
       case "estudio": html = a === "examen" ? Estudio.vistaExamen(v, b) : Estudio.vistaEstudio(v, a || "tarjetas"); break;
-      case "apuntes": html = await Apuntes.htmlApuntes(v); break;
+      case "apuntes": html = V.vistaMaterias(v); break;
       case "python": html = Py.vistaPython(v); break;
       case "herramientas": html = Herr.vistaHerramientas(v, a || ""); break;
       case "sandbox": html = Sandbox.vistaSandbox(v, a || ""); break;
@@ -249,7 +251,6 @@ export function iniciar(raiz, ctx) {
     cargarImagenes();
     Sandbox.montar(api);
     prepararCarruseles();
-    if (sec === "apuntes") Apuntes.eventosApuntes(raiz);
     const reloj = $("#pildoraReloj");
     if (reloj) reloj.hidden = !Estudio.temporizadorActivo();
     if (mantenerScroll) window.scrollTo(0, y);
@@ -701,6 +702,13 @@ export function iniciar(raiz, ctx) {
   });
   raiz.addEventListener("change", (ev) => {
     const t = ev.target;
+    if (t.matches("[data-barra]")) {
+      let b = barraElegida().filter((id) => id !== t.dataset.barra);
+      if (t.checked) b.push(t.dataset.barra);
+      if (b.length > 4) { aviso("Máximo 4: quita otra primero."); t.checked = false; return; }
+      try { localStorage.setItem("mochila-barra", JSON.stringify(b)); } catch {}
+      return pintarMenus("mas");
+    }
     if (t.matches("[data-herr]") && t.tagName === "SELECT") { if (!Herr.alEscribir(e.herr, t.dataset.herr, t.value)) e.herr[t.dataset.herr] = t.value; return pintar(true); }
     if (t.matches("[data-herr-archivo]")) return Herr.alArchivo(t, api);
     if (t.matches("[data-restaurar]") && esEditor()) return restaurar(t);

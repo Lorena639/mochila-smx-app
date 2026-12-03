@@ -18,6 +18,7 @@ import * as Biblio from "./biblioteca.js";
 import { GUIAS, NIVELES } from "./herr-guias.js";
 import { PASOS } from "./herr-pasos.js";
 import * as Extra from "./herr-extra.js";
+import * as Smx2 from "./herr-smx2.js";
 
 // ---------- Subredes ----------
 const aNum = (ip) => ip.split(".").reduce((a, o) => (a << 8) + Number(o), 0) >>> 0;
@@ -242,24 +243,28 @@ const BASE = [
 ];
 // Orden y grupo de cada herramienta (de lo más básico a lo más avanzado dentro de cada grupo)
 const ORGANIZACION = {
-  Redes: ["subredes", "conversor", "ejercicios", "vlsm", "ipv6", "rj45", "cisco", "dns"],
-  Sistemas: ["chmod", "cron", "raid", "regex"],
-  Seguridad: ["contrasenas", "hash", "codificar"],
-  Hardware: ["presupuesto", "transferencia", "sai"],
-  Referencia: ["biblioteca", "chuletas", "diccionario", "checklists"],
+  Redes: ["subredes", "conversor", "ejercicios", "vlsm", "ipv6", "cisco", "dns"],
+  "Servicios de red": ["dhcp", "bind", "apache", "ftpssh"],
+  Sistemas: ["usuarios", "chmod", "cron", "raid", "regex"],
+  Seguridad: ["contrasenas", "hash", "codificar", "cifrados", "correo"],
+  Forense: ["magic", "tiempo", "exif", "jwt"],
+  "Aplicaciones web": ["web"],
+  Referencia: ["biblioteca", "chuletas", "diccionario"],
+  "1º curso": ["rj45", "presupuesto", "transferencia", "sai", "checklists"],
 };
+const PLEGADO = "1º curso";
 const GRUPO_DE = Object.fromEntries(Object.entries(ORGANIZACION).flatMap(([g, ids]) => ids.map((id, i) => [id, { g, i }])));
 let cacheLista = null;
 export function lista() {
   if (cacheLista) return cacheLista;
   const grupos = Object.keys(ORGANIZACION);
-  const todas = [...BASE, ...Redes.HERRAMIENTAS, ...Sis.HERRAMIENTAS, ...Seg.HERRAMIENTAS, ...Hw.HERRAMIENTAS, ...Extra.HERRAMIENTAS]
+  const todas = [...BASE, ...Redes.HERRAMIENTAS, ...Sis.HERRAMIENTAS, ...Seg.HERRAMIENTAS, ...Hw.HERRAMIENTAS, ...Extra.HERRAMIENTAS, ...Smx2.HERRAMIENTAS]
     .map((x) => ({ ...x, grupo: GRUPO_DE[x.id]?.g || x.grupo }));
   const pos = (x) => grupos.indexOf(x.grupo) * 100 + (GRUPO_DE[x.id]?.i ?? 99);
   cacheLista = todas.sort((a, b) => pos(a) - pos(b));
   return cacheLista;
 }
-const ICONO_GRUPO = { Redes: "red", Sistemas: "terminal", Seguridad: "candado", Hardware: "herramienta", Referencia: "materias" };
+const ICONO_GRUPO = { Redes: "red", "Servicios de red": "web", Sistemas: "terminal", Seguridad: "candado", Forense: "buscar", "Aplicaciones web": "web", Referencia: "materias", "1º curso": "herramienta" };
 
 // ---------- Lo que escribes en las herramientas se recuerda en este dispositivo (30 días) ----------
 const CLAVE_HERR = "mochila-herramientas";
@@ -292,15 +297,22 @@ const ICONO_HERR = {
   rj45: "red", transferencia: "reloj", sai: "chispa", presupuesto: "maletin",
   conversor: "terminal", chuletas: "materias", biblioteca: "materias",
   diccionario: "buscar", checklists: "bandera",
+  ...Smx2.ICONOS,
 };
-const COLOR_GRUPO = { Redes: "g-redes", Sistemas: "g-sistemas", Seguridad: "g-seguridad", Hardware: "g-hardware", Referencia: "g-referencia" };
+const COLOR_GRUPO = { Redes: "g-redes", "Servicios de red": "g-redes", Sistemas: "g-sistemas", Seguridad: "g-seguridad", Forense: "g-seguridad", "Aplicaciones web": "g-referencia", Referencia: "g-referencia", "1º curso": "g-hardware" };
+
+// ---------- Favoritas (se guardan en este dispositivo) ----------
+const CLAVE_FAV = "mochila-herr-favoritas";
+const favoritas = () => { try { return JSON.parse(localStorage.getItem(CLAVE_FAV) || "[]"); } catch { return []; } };
+const botonFav = (id) => { const on = favoritas().includes(id);
+  return `<button type="button" class="herr-fav" data-accion="herr-fav" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${on ? "Quitar de favoritas" : "Añadir a favoritas"}" title="${on ? "Quitar de favoritas" : "Añadir a favoritas"}">${icono("corazon")}</button>`; };
 const chipNivel = (id) => { const n = NIVELES[GUIAS[id]?.nivel]; return n ? `<span class="chip ${n.clase}">${n.t}</span>` : ""; };
 
 function tarjeta(x) {
-  return `<a class="tarjeta-herr ${COLOR_GRUPO[x.grupo] || ""}" href="#herramientas/${x.id}">
+  return `<div class="tarjeta-herr-zona">${botonFav(x.id)}<a class="tarjeta-herr ${COLOR_GRUPO[x.grupo] || ""}" href="#herramientas/${x.id}">
     <span class="th-icono">${icono(ICONO_HERR[x.id] || ICONO_GRUPO[x.grupo] || "herramienta")}</span>
     <span class="th-texto"><b>${esc(x.t)}</b><span>${esc(x.desc)}</span></span>
-    <span class="th-chips">${chipNivel(x.id)}${x.internet ? `<span class="chip">Internet</span>` : ""}</span></a>`;
+    <span class="th-chips">${chipNivel(x.id)}${x.internet ? `<span class="chip">Internet</span>` : ""}</span></a></div>`;
 }
 
 export function vistaHerramientas(e, pestana = "") {
@@ -330,8 +342,15 @@ export function vistaHerramientas(e, pestana = "") {
         <label class="buscador">${icono("buscar")}<input type="search" id="herrQ" data-herr="buscarHerr" value="${esc(t.buscarHerr || "")}" placeholder="Buscar herramienta: cable, permisos, IP…" aria-label="Buscar herramienta"></label>
         <div class="segmentos">${[["", "Todas"], ["basico", "Básico"], ["medio", "Medio"], ["avanzado", "Avanzado"]].map(([v, l]) => `<button type="button" class="segmento" aria-pressed="${nivel === v}" data-accion="herr-nivel" data-v="${v}">${l}</button>`).join("")}</div>
       </div>
-      ${filtradas.length ? grupos.map((g) => `<section class="herr-grupo"><h2 class="subtitulo-seccion">${icono(ICONO_GRUPO[g] || "herramienta")} ${g}</h2>
-        <div class="rejilla-herr">${filtradas.filter((x) => x.grupo === g).map(tarjeta).join("")}</div></section>`).join("")
+      ${!q && !nivel && favoritas().length ? `<section class="herr-grupo"><h2 class="subtitulo-seccion">${icono("corazon")} Favoritas</h2>
+        <div class="rejilla-herr">${favoritas().map((id) => todas.find((x) => x.id === id)).filter(Boolean).map(tarjeta).join("")}</div></section>` : ""}
+      ${filtradas.length ? grupos.map((g) => {
+        const cab = `${icono(ICONO_GRUPO[g] || "herramienta")} ${g}`;
+        const rejilla = `<div class="rejilla-herr">${filtradas.filter((x) => x.grupo === g).map(tarjeta).join("")}</div>`;
+        return g === PLEGADO && !q
+          ? `<details class="herr-grupo herr-plegado"><summary class="subtitulo-seccion">${cab} <small class="texto-suave">· repaso de 1º</small></summary>${rejilla}</details>`
+          : `<section class="herr-grupo"><h2 class="subtitulo-seccion">${cab}</h2>${rejilla}</section>`;
+      }).join("")
         : `<div class="vacio">No hay herramientas con esa búsqueda.</div>`}`;
   }
   const g = GUIAS[h.id] || {};
@@ -339,7 +358,7 @@ export function vistaHerramientas(e, pestana = "") {
   return `<div class="herr-barra"><button type="button" class="volver" data-ir="herramientas">${icono("flecha-izq")} Herramientas</button></div>
     <section class="herr-cabecera ${COLOR_GRUPO[h.grupo] || ""}">
       <div class="hc-titulo"><span class="th-icono grande">${icono(ICONO_HERR[h.id] || "herramienta")}</span>
-        <div><small>${esc(h.grupo)}</small><h1>${esc(h.t)}</h1></div>${chipNivel(h.id)}</div>
+        <div><small>${esc(h.grupo)}</small><h1>${esc(h.t)}</h1></div>${chipNivel(h.id)}${botonFav(h.id)}</div>
       ${g.que ? `<div class="hc-explica">
         <div><b>¿Qué es?</b><p>${esc(g.que)}</p></div>
         <div><b>¿Cuándo lo uso en clase?</b><p>${esc(g.cuando)}</p></div></div>` : ""}
@@ -468,12 +487,18 @@ export const acciones = {
     api.aviso("Ejemplo cargado. Abajo tienes cómo se ha hecho, paso a paso.");
   },
   "herr-cat"(b, api) { const e = api.estado(); e.herr = { ...(e.herr || {}), cat: b.dataset.cat, buscar: "" }; api.pintar(); },
-  ...Redes.acciones, ...Sis.acciones, ...Seg.acciones, ...Hw.acciones, ...Biblio.acciones, ...Extra.acciones,
+  ...Redes.acciones, ...Sis.acciones, ...Seg.acciones, ...Hw.acciones, ...Biblio.acciones, ...Extra.acciones, ...Smx2.acciones,
+  "herr-fav"(b, api) {
+    const id = b.dataset.id; let f = favoritas();
+    f = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
+    try { localStorage.setItem(CLAVE_FAV, JSON.stringify(f)); } catch {}
+    api.pintar();
+  },
 };
 export const formularios = { ...Redes.formularios, ...Extra.formularios };
 
 // Campos con nombre especial (tablas, config Cisco…). Devuelve true si lo ha guardado.
 export function alEscribir(t, k, v) {
-  return Sis.alEscribir(t, k, v) || Hw.alEscribir(t, k, v) || Extra.alEscribir(t, k, v) || Seg.alEscribir(t, k, v);
+  return Smx2.alEscribir(t, k, v) || Sis.alEscribir(t, k, v) || Hw.alEscribir(t, k, v) || Extra.alEscribir(t, k, v) || Seg.alEscribir(t, k, v);
 }
-export const alArchivo = (input, api) => Seg.alArchivo(input, api);
+export const alArchivo = async (input, api) => (await Smx2.alArchivo(input, api)) || Seg.alArchivo(input, api);
